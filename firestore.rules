@@ -2,32 +2,93 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     function signedIn() { return request.auth != null; }
-    function isMember(groupId) {
-      return signedIn() && request.auth.uid in
-        get(/databases/$(database)/documents/groups/$(groupId)).data.memberIds;
+    function uid() { return request.auth.uid; }
+    function unchanged(field) { return request.resource.data[field] == resource.data[field]; }
+    function groupData(groupId) {
+      return get(/databases/$(database)/documents/groups/$(groupId)).data;
     }
-    function validTask() {
-      let d = request.resource.data;
-      return d.keys().hasOnly(['title','description','status','assigneeId',
-                               'dueDate','createdBy','createdAt','updatedAt'])
-        && d.title is string && d.title.size() > 0 && d.title.size() <= 200
-        && d.status in ['todo', 'in_progress', 'done'];
+    function isMember(groupId) { return signedIn() && uid() in groupData(groupId).memberIds; }
+    function isGroupOwner(groupId) { return signedIn() && groupData(groupId).ownerId == uid(); }
+
+    match /users/{userId} {
+      function validProfile() {
+        let d = request.resource.data;
+        let fields = ['displayName', 'email', 'photoURL', 'createdAt', 'updatedAt'];
+        return d.keys().hasOnly(fields) && d.keys().hasAll(fields)
+          && d.displayName is string && d.displayName.size() <= 100
+          && d.email == request.auth.token.email
+          && d.photoURL is string
+          && d.createdAt is timestamp
+          && d.updatedAt == request.time;
+      }
+
+      allow read: if signedIn();
+      allow create: if signedIn() && uid() == userId && validProfile()
+        && request.resource.data.createdAt == request.time;
+      allow update: if signedIn() && uid() == userId && validProfile()
+        && (unchanged('createdAt') || request.resource.data.createdAt == request.time);
+      allow delete: if false;
     }
 
-    match /users/{uid} {
-      allow read: if signedIn();
-      allow write: if signedIn() && request.auth.uid == uid;
-    }
     match /groups/{groupId} {
-      allow read: if signedIn() && request.auth.uid in resource.data.memberIds;
-      allow create: if signedIn() && request.resource.data.ownerId == request.auth.uid
-                    && request.auth.uid in request.resource.data.memberIds;
-      allow update, delete: if signedIn() && resource.data.ownerId == request.auth.uid;
+      function validGroup() {
+        let d = request.resource.data;
+        let fields = ['name', 'ownerId', 'memberIds', 'createdAt'];
+        return d.keys().hasOnly(fields) && d.keys().hasAll(fields)
+          && d.name is string && d.name.size() > 0 && d.name.size() <= 100
+          && d.memberIds is list
+          && d.ownerId in d.memberIds;
+      }
+      function onlyRemovesSelf() {
+        return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['memberIds'])
+          && uid() in resource.data.memberIds
+          && request.resource.data.memberIds.toSet()
+               == resource.data.memberIds.toSet().difference([uid()].toSet());
+      }
+
+      allow read: if signedIn() && uid() in resource.data.memberIds;
+      allow create: if signedIn() && validGroup()
+        && request.resource.data.ownerId == uid()
+        && request.resource.data.createdAt == request.time;
+      allow update: if signedIn() && validGroup()
+        && unchanged('ownerId') && unchanged('createdAt')
+        && (resource.data.ownerId == uid() || onlyRemovesSelf());
+      allow delete: if signedIn() && resource.data.ownerId == uid();
 
       match /tasks/{taskId} {
-        allow read, delete: if isMember(groupId);
-        allow create, update: if isMember(groupId) && validTask();
+        function validTask() {
+          let d = request.resource.data;
+          let fields = ['title', 'description', 'status', 'assigneeId', 'dueDate',
+                        'createdBy', 'createdAt', 'updatedAt'];
+          return d.keys().hasOnly(fields) && d.keys().hasAll(fields)
+            && d.title is string && d.title.size() > 0 && d.title.size() <= 200
+            && d.description is string
+            && d.status in ['todo', 'in_progress', 'done']
+            && d.assigneeId is string
+            && (d.dueDate == null || d.dueDate is timestamp)
+            && d.createdBy is string
+            && d.createdAt is timestamp
+            && d.updatedAt == request.time;
+        }
+        function assigneeIsMember() {
+          let assignee = request.resource.data.assigneeId;
+          return assignee == '' || assignee in groupData(groupId).memberIds;
+        }
+
+        allow read: if isMember(groupId);
+        allow create: if isMember(groupId) && validTask() && assigneeIsMember()
+          && request.resource.data.createdBy == uid()
+          && request.resource.data.createdAt == request.time;
+        allow update: if isMember(groupId) && validTask()
+          && unchanged('createdBy') && unchanged('createdAt')
+          && (unchanged('assigneeId') || assigneeIsMember());
+        allow delete: if isMember(groupId)
+          && (resource.data.createdBy == uid() || isGroupOwner(groupId));
       }
+    }
+
+    match /{path=**}/tasks/{taskId} {
+      allow list: if signedIn() && resource.data.assigneeId == uid();
     }
   }
 }
