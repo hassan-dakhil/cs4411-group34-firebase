@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link, Navigate, NavLink, Route, Routes } from 'react-router-dom'
 import { LoginForm } from './components/auth/LoginForm'
+import { GroupTaskBoard } from './components/board/GroupTaskBoard'
 import { ProtectedRoute } from './components/auth/ProtectedRoute'
 import { RegisterForm } from './components/auth/RegisterForm'
 import { MembersPanel } from './components/groups/MembersPanel'
@@ -42,15 +43,25 @@ function AppHeader() {
           <NavLink to="/" end>
             Dashboard
           </NavLink>
-          {user && <a href="/#groups">Groups</a>}
+          {user && (
+            <a href="/#groups">
+              Groups
+            </a>
+          )}
         </nav>
 
         <div className="account-summary">
           {user ? (
             <>
-              <span className="account-name">
-                {user.displayName || user.email || 'Signed-in user'}
-              </span>
+              <div className="account-identity">
+                <span className="account-name">
+                  {user.displayName || user.email || 'Signed-in user'}
+                </span>
+                <span className="signed-in-status">
+                  <span className="status-dot" aria-hidden="true" />
+                  Signed in
+                </span>
+              </div>
               <button
                 className="button button-secondary"
                 type="button"
@@ -77,7 +88,6 @@ function AppHeader() {
 }
 
 function Dashboard() {
-  const { user } = useAuth()
   const [groups, setGroups] = useState<GroupRecord[]>([])
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [name, setName] = useState('')
@@ -98,6 +108,7 @@ function Dashboard() {
             ? currentId
             : null,
         )
+        setError('')
       })
       .catch((caught: unknown) => {
         if (active) setError(`Could not load groups: ${getErrorMessage(caught)}`)
@@ -119,14 +130,20 @@ function Dashboard() {
     try {
       const groupId = await createGroup({ name })
       setName('')
-      setError('')
       setSelectedId(groupId)
+      setIsLoading(true)
       setReloadCount((count) => count + 1)
     } catch (caught) {
       setError(`Could not create group: ${getErrorMessage(caught)}`)
     } finally {
       setIsCreating(false)
     }
+  }
+
+  function handleRetryGroups() {
+    setError('')
+    setIsLoading(true)
+    setReloadCount((count) => count + 1)
   }
 
   const selectedGroup = groups.find((group) => group.id === selectedId)
@@ -141,16 +158,21 @@ function Dashboard() {
             Select a group to view its members and tasks.
           </p>
         </div>
-        <div className="signed-in-status">
-          <span className="status-dot" aria-hidden="true" />
-          Signed in as {user?.displayName || user?.email}
-        </div>
       </div>
 
       {error && (
         <div className="error-banner" role="alert">
           <strong>Something went wrong.</strong>
           <span>{error}</span>
+          {error.startsWith('Could not load groups:') && (
+            <button
+              className="button button-secondary retry-button"
+              type="button"
+              onClick={handleRetryGroups}
+            >
+              Try again
+            </button>
+          )}
         </div>
       )}
 
@@ -162,31 +184,41 @@ function Dashboard() {
           </div>
         </div>
 
-        {isLoading ? (
-          <div className="loading-panel" aria-live="polite">
-            <span className="loading-indicator" aria-hidden="true" />
-            <p>Loading your groups…</p>
-          </div>
-        ) : groups.length === 0 ? (
-          <p className="placeholder-note">You are not a member of any groups yet.</p>
-        ) : (
-          <ul className="group-list">
-            {groups.map((group) => (
-              <li key={group.id}>
-                <button
-                  className={`group-option${group.id === selectedId ? ' is-selected' : ''}`}
-                  type="button"
-                  aria-pressed={group.id === selectedId}
-                  onClick={() => setSelectedId(group.id)}
-                >
+        <label className="field-label" htmlFor="group-selection">
+          Select a group
+        </label>
+        <select
+          id="group-selection"
+          value={selectedId ?? ''}
+          disabled={isLoading || groups.length === 0}
+          onChange={(event) => setSelectedId(event.target.value || null)}
+        >
+          {isLoading ? (
+            <option value="">Loading your groups…</option>
+          ) : groups.length === 0 ? (
+            <option value="">No groups yet</option>
+          ) : (
+            <>
+              <option value="">Choose a group</option>
+              {groups.map((group) => (
+                <option key={group.id} value={group.id}>
                   {group.name}
-                </button>
-              </li>
-            ))}
-          </ul>
+                </option>
+              ))}
+            </>
+          )}
+        </select>
+
+        {!isLoading && groups.length === 0 && !error && (
+          <p className="placeholder-note">
+            You are not a member of any groups yet.
+          </p>
         )}
 
-        <form className="group-create-form" onSubmit={(event) => void handleCreateGroup(event)}>
+        <form
+          className="group-create-form"
+          onSubmit={(event) => void handleCreateGroup(event)}
+        >
           <label className="field-label" htmlFor="new-group-name">
             Create a group
           </label>
@@ -210,17 +242,21 @@ function Dashboard() {
       </section>
 
       {selectedGroup ? (
-        <section className="panel members-panel">
-          <MembersPanel
-            key={selectedGroup.id}
-            groupId={selectedGroup.id}
-            onLeft={() => {
-              setError('')
-              setSelectedId(null)
-              setReloadCount((count) => count + 1)
-            }}
-          />
-        </section>
+        <>
+          <section className="panel members-panel">
+            <MembersPanel
+              key={selectedGroup.id}
+              groupId={selectedGroup.id}
+              onLeft={() => {
+                setError('')
+                setSelectedId(null)
+                setIsLoading(true)
+                setReloadCount((count) => count + 1)
+              }}
+            />
+          </section>
+          <GroupTaskBoard key={selectedGroup.id} group={selectedGroup} />
+        </>
       ) : (
         <p className="placeholder-note board-placeholder">
           The task board will appear after a group is selected.
@@ -235,8 +271,26 @@ export default function App() {
     <div className="app-shell">
       <AppHeader />
       <Routes>
-        <Route path="/login" element={<LoginForm />} />
-        <Route path="/register" element={<RegisterForm />} />
+        <Route
+          path="/login"
+          element={
+            <main className="dashboard auth-page">
+              <section className="panel">
+                <LoginForm />
+              </section>
+            </main>
+          }
+        />
+        <Route
+          path="/register"
+          element={
+            <main className="dashboard auth-page">
+              <section className="panel">
+                <RegisterForm />
+              </section>
+            </main>
+          }
+        />
         <Route element={<ProtectedRoute />}>
           <Route path="/" element={<Dashboard />} />
         </Route>

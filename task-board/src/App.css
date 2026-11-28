@@ -60,9 +60,18 @@
 }
 
 .account-summary {
+  align-items: center;
   display: flex;
+  gap: 1rem;
   justify-content: flex-end;
-  min-width: 10rem;
+  min-width: 12rem;
+}
+
+.account-identity {
+  align-items: flex-end;
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
 }
 
 .account-name {
@@ -119,6 +128,10 @@
   gap: 0.5rem;
 }
 
+.account-identity .signed-in-status {
+  font-size: 0.75rem;
+}
+
 .status-dot {
   background: var(--success);
   border-radius: 50%;
@@ -168,9 +181,99 @@ select {
   width: 100%;
 }
 
+.group-create-form {
+  border-top: 1px solid var(--border);
+  margin-top: 1.5rem;
+  padding-top: 1.25rem;
+}
+
+.group-create-controls {
+  align-items: center;
+  display: flex;
+  gap: 0.65rem;
+  max-width: 34rem;
+}
+
+.group-create-controls input {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 0.55rem;
+  color: var(--text-strong);
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 0.7rem 0.85rem;
+  width: 100%;
+}
+
+.group-create-controls > button {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
 .placeholder-note {
   font-size: 0.85rem;
   margin-top: 1rem;
+}
+
+.board-placeholder {
+  margin: 1.25rem 0 0;
+}
+
+.members-panel {
+  margin-top: 1.25rem;
+}
+
+.auth-page {
+  max-width: 38rem;
+}
+
+.auth-page .panel h1 {
+  color: var(--text-strong);
+  font-size: 1.5rem;
+  margin: 0 0 1.25rem;
+}
+
+.auth-page form {
+  display: grid;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.auth-page label {
+  color: var(--text-strong);
+  display: grid;
+  font-size: 0.9rem;
+  gap: 0.35rem;
+}
+
+.auth-page input {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 0.55rem;
+  color: var(--text-strong);
+  padding: 0.7rem 0.85rem;
+}
+
+.auth-page button:not(.button) {
+  background: var(--accent-soft);
+  border: 0;
+  border-radius: 0.55rem;
+  color: var(--accent-strong);
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  margin: 0 0.5rem 0.5rem 0;
+  padding: 0.65rem 0.85rem;
+}
+
+.auth-page button:not(.button):hover:not(:disabled) {
+  background: #e2e6ff;
+}
+
+.auth-page button:disabled {
+  cursor: wait;
+  opacity: 0.7;
 }
 
 .error-banner {
@@ -182,7 +285,15 @@ select {
   font-size: 0.9rem;
   gap: 0.25rem;
   margin-bottom: 1.25rem;
+  max-width: 100%;
+  min-width: 0;
+  overflow-wrap: anywhere;
   padding: 0.85rem 1rem;
+}
+
+.error-banner > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .loading-panel {
@@ -234,6 +345,327 @@ select {
   background: var(--accent-strong);
 }
 
+.button-secondary {
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+}
+
+.button-secondary:hover:not(:disabled) {
+  background: #e2e6ff;
+}
+
+.retry-button {
+  justify-self: start;
+  margin-top: 0.5rem;
+}
+
+.header-error {
+  margin: 1rem clamp(1.25rem, 5vw, 4rem) 0;
+}
+
+.group-task-board {
+  margin-top: 2rem;
+}
+
+.group-task-board-toolbar,
+.task-board-heading {
+  align-items: center;
+  display: flex;
+  gap: 1rem;
+  justify-content: space-between;
+  margin-bottom: 1rem;
+}
+
+.group-task-board-toolbar h2,
+.task-board-heading h2 {
+  color: var(--text-strong);
+  font-size: 1.35rem;
+  margin: 0;
+}
+
+.group-task-board-toolbar p,
+.task-board-heading p {
+  color: var(--text-muted);
+  margin: 0.25rem 0 0;
+}
+
+.task-editor-panel {
+  margin-bottom: 1.25rem;
+}
+
+.task-form {
+  display: grid;
+  gap: 1rem;
+  max-width: 46rem;
+}
+
+.task-form-heading {
+  align-items: center;
+  display: flex;
+  justify-content: space-between;
+}
+
+.task-form-heading h3 {
+  color: var(--text-strong);
+  margin: 0;
+}
+
+.task-form label,
+.board-filters label {
+  color: var(--text-strong);
+  display: grid;
+  font-size: 0.85rem;
+  font-weight: 600;
+  gap: 0.4rem;
+}
+
+.task-form input,
+.task-form select,
+.task-form textarea,
+.board-filters input,
+.board-filters select {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 0.55rem;
+  color: var(--text-strong);
+  font: inherit;
+  max-width: none;
+  padding: 0.65rem 0.8rem;
+  width: 100%;
+}
+
+.task-form textarea {
+  resize: vertical;
+}
+
+.form-error {
+  color: var(--error-strong);
+  margin: 0;
+}
+
+.field-error {
+  color: var(--error-strong);
+  font-size: 0.8rem;
+  font-weight: 400;
+}
+
+.task-form [aria-invalid='true'] {
+  border-color: var(--error-strong);
+}
+
+.board-filters {
+  align-items: end;
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
+  margin-bottom: 1.25rem;
+  padding: 1rem;
+}
+
+.clear-filters {
+  justify-self: start;
+}
+
+.board-filters .checkbox-filter {
+  align-items: center;
+  display: flex;
+  font-weight: 400;
+  gap: 0.55rem;
+}
+
+.board-filters .checkbox-filter input {
+  accent-color: var(--accent);
+  height: 1rem;
+  margin: 0;
+  width: 1rem;
+}
+
+.kanban-columns {
+  align-items: start;
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.board-column {
+  background: #eef0f6;
+  border: 1px solid var(--border);
+  border-radius: 0.85rem;
+  min-height: 15rem;
+  padding: 0.85rem;
+}
+
+.board-column-heading {
+  align-items: center;
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 0.85rem;
+}
+
+.board-column-heading h2 {
+  color: var(--text-strong);
+  font-size: 0.95rem;
+  margin: 0;
+}
+
+.task-count {
+  align-items: center;
+  background: var(--surface);
+  border-radius: 999px;
+  color: var(--text-muted);
+  display: inline-flex;
+  font-size: 0.75rem;
+  height: 1.5rem;
+  justify-content: center;
+  min-width: 1.5rem;
+  padding: 0 0.35rem;
+}
+
+.task-card-list {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.task-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 0.7rem;
+  box-shadow: 0 0.25rem 0.7rem rgb(35 42 60 / 4%);
+  padding: 0.85rem;
+}
+
+.task-card-heading {
+  align-items: flex-start;
+  display: flex;
+  gap: 0.5rem;
+  justify-content: space-between;
+}
+
+.task-card-heading h3 {
+  color: var(--text-strong);
+  font-size: 0.95rem;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.task-status-badge {
+  border-radius: 999px;
+  flex: 0 0 auto;
+  font-size: 0.65rem;
+  font-weight: 700;
+  padding: 0.2rem 0.45rem;
+}
+
+.status-todo {
+  background: #edf0f6;
+  color: #536073;
+}
+
+.status-in_progress {
+  background: #fff3d8;
+  color: #896210;
+}
+
+.status-done {
+  background: #e3f5ec;
+  color: #26734f;
+}
+
+.task-description {
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  margin: 0.65rem 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.task-details {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0.75rem 0;
+}
+
+.task-details > div {
+  align-items: baseline;
+  display: flex;
+  gap: 0.4rem;
+}
+
+.task-details dt {
+  color: var(--text-muted);
+  font-size: 0.75rem;
+  min-width: 4.25rem;
+}
+
+.task-details dd {
+  color: var(--text-strong);
+  font-size: 0.8rem;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.task-card-actions,
+.task-move-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.task-move-actions {
+  border-top: 1px solid var(--border);
+  margin-top: 0.65rem;
+  padding-top: 0.65rem;
+}
+
+.button-danger {
+  background: var(--error-soft);
+  color: var(--error-strong);
+}
+
+.button-danger:hover:not(:disabled) {
+  background: #ffe4e0;
+}
+
+.button-tertiary {
+  background: transparent;
+  color: var(--accent-strong);
+  padding: 0.5rem 0.65rem;
+}
+
+.button-tertiary:hover:not(:disabled) {
+  background: var(--accent-soft);
+}
+
+.button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.empty-state {
+  background: rgb(255 255 255 / 65%);
+  border: 1px dashed #cbd1df;
+  border-radius: 0.65rem;
+  padding: 1rem;
+  text-align: center;
+}
+
+.empty-state h3 {
+  color: var(--text-strong);
+  font-size: 0.9rem;
+  margin: 0 0 0.25rem;
+}
+
+.empty-state p {
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  margin: 0;
+}
+
+.invalid-record-count {
+  color: var(--error-strong);
+  font-size: 0.85rem;
+}
+
 @keyframes rotate {
   to {
     transform: rotate(360deg);
@@ -255,6 +687,28 @@ select {
 
   .account-summary {
     min-width: 0;
+  }
+
+  .account-identity {
+    display: none;
+  }
+
+  .kanban-columns {
+    grid-template-columns: 1fr;
+  }
+
+  .group-task-board-toolbar {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .group-create-controls {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .group-create-controls > button {
+    align-self: flex-start;
   }
 
   .page-heading {
