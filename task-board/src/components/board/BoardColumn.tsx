@@ -40,7 +40,7 @@ export function BoardColumn({
             const assigneeName =
               task.assigneeId === ''
                 ? 'Unassigned'
-                : assigneeNames.get(task.assigneeId) ?? task.assigneeId
+                : assigneeNames.get(task.assigneeId) ?? 'Former member'
             return (
               <TaskCard
                 key={task.id}

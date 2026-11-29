@@ -1,0 +1,81 @@
+.sync-indicator {
+  align-items: center;
+  color: var(--text-muted);
+  display: inline-flex;
+  font-size: 0.85rem;
+  gap: 0.4rem;
+  white-space: nowrap;
+}
+
+.presence-dot {
+  border-radius: 50%;
+  display: inline-block;
+  flex: 0 0 auto;
+  height: 0.55rem;
+  width: 0.55rem;
+}
+
+.presence-dot.is-online {
+  background: var(--success);
+}
+
+.presence-dot.is-offline,
+.presence-dot.is-unknown {
+  background: var(--text-muted);
+  opacity: 0.5;
+}
+
+.presence-dot.is-warning {
+  background: #d97706;
+}
+
+.sync-banner {
+  border-radius: 0.55rem;
+  font-size: 0.85rem;
+  margin: 0 0 1rem;
+  padding: 0.5rem 0.75rem;
+}
+
+.sync-banner.is-synced {
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+}
+
+.sync-banner.is-waiting {
+  background: #fff7e6;
+  color: #92400e;
+}
+
+.pending-badge {
+  background: #fff7e6;
+  border-radius: 999px;
+  color: #92400e;
+  font-size: 0.65rem;
+  font-weight: 700;
+  padding: 0.2rem 0.45rem;
+}
+
+.online-members {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 1rem;
+  list-style: none;
+  margin: 0 0 1rem;
+  padding: 0;
+}
+
+.online-members li {
+  align-items: center;
+  display: flex;
+  font-size: 0.85rem;
+  gap: 0.4rem;
+}
+
+.write-failures {
+  margin: 1rem clamp(1.25rem, 5vw, 4rem) 0;
+}
+
+.write-failures ul {
+  margin: 0.25rem 0 0;
+  padding-left: 1.1rem;
+}
