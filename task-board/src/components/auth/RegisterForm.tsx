@@ -56,7 +56,7 @@ export function RegisterForm() {
             />
           </label>
         </div>
-        <button type="submit" disabled={busy}>Register</button>
+        <button className="button button-primary" type="submit" disabled={busy}>Register</button>
       </form>
       {error && <p role="alert">{error}</p>}
       <p>
