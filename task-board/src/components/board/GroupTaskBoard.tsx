@@ -1,12 +1,9 @@
-import { useEffect, useState } from 'react'
-import { UNASSIGNED } from '../../constants/firestore'
+import { useEffect, useMemo, useState } from 'react'
+import { TASK_STATUS_LABELS, UNASSIGNED } from '../../constants/firestore'
 import {
-  assignTask,
   createTask,
   deleteTask,
-  getGroupTasks,
   getUserProfiles,
-  setTaskDueDate,
   setTaskStatus,
   updateTask,
 } from '../../services/db'
@@ -18,13 +15,16 @@ import type {
   TaskStatus,
   UserProfileRecord,
 } from '../../types/firestore'
+import { useGroupTasks } from '../../hooks/useGroupTasks'
+import { trackWrite } from '../../services/realtime/writeTracker'
 import { ErrorState } from '../common/ErrorState'
 import { LoadingState } from '../common/LoadingState'
+import { OnlineMembers } from '../sync/OnlineMembers'
+import { SyncStatusBanner } from '../sync/SyncStatusBanner'
 import { Board } from './Board'
 import { formatDateForInput, TaskForm } from '../tasks/TaskForm'
 import type { TaskFormValues } from '../tasks/TaskForm'
 import type { TaskCardPendingAction } from '../tasks/TaskCard'
-import { subscribeToGroupTasks } from '../../services/taskBoardAdapter'
 
 interface GroupTaskBoardProps {
   group: GroupRecord
@@ -35,85 +35,36 @@ function getErrorMessage(error: unknown): string {
 }
 
 export function GroupTaskBoard({ group }: GroupTaskBoardProps) {
-  const [tasks, setTasks] = useState<TaskRecord[]>([])
+  const tasksResult = useGroupTasks(group.id)
+  const tasks = tasksResult.data
+  const invalidTaskIds = tasksResult.invalidIds
+  const isLoading = tasksResult.status === 'loading'
+  const taskError = tasksResult.error
+    ? `Could not sync tasks: ${getErrorMessage(tasksResult.error)}`
+    : invalidTaskIds.length > 0
+      ? `Some task documents have invalid data and were skipped: ${invalidTaskIds.join(', ')}`
+      : ''
   const [members, setMembers] = useState<UserProfileRecord[]>([])
-  const [isLoading, setIsLoading] = useState(true)
-  const [taskError, setTaskError] = useState('')
-  const [writeError, setWriteError] = useState('')
   const [memberError, setMemberError] = useState('')
-  const [invalidTaskIds, setInvalidTaskIds] = useState<string[]>([])
   const [isCreating, setIsCreating] = useState(false)
   const [editingTask, setEditingTask] = useState<TaskRecord | null>(null)
-  const [pendingActions, setPendingActions] = useState<
-    Record<string, TaskCardPendingAction>
-  >({})
 
-  function setPendingAction(
-    taskId: string,
-    action: TaskCardPendingAction | null,
-  ) {
-    setPendingActions((current) => {
-      const next = { ...current }
-      if (action) next[taskId] = action
-      else delete next[taskId]
-      return next
-    })
-  }
+  // Writes do not block the UI: offline they are applied to the local cache at once and the
+  // server acknowledges them on reconnection. Tasks waiting for acknowledgement get a badge.
+  const pendingActions = useMemo(() => {
+    const actions: Record<string, TaskCardPendingAction> = {}
+    for (const taskId of tasksResult.pendingIds) actions[taskId] = 'sync'
+    return actions
+  }, [tasksResult.pendingIds])
 
-  useEffect(() => {
-    let active = true
-    let unsubscribe: (() => void) | undefined
-
-    async function loadTasksAndSubscribe() {
-      try {
-        const result = await getGroupTasks(group.id)
-        if (!active) return
-        setTasks(result.items)
-        setInvalidTaskIds(result.invalidIds)
-        if (result.invalidIds.length > 0) {
-          setTaskError(
-            `Some task documents have invalid data and were skipped: ${result.invalidIds.join(', ')}`,
-          )
-        }
-        setIsLoading(false)
-
-        unsubscribe = subscribeToGroupTasks(
-          group.id,
-          (snapshotResult) => {
-            if (!active) return
-            setTasks(snapshotResult.items)
-            setInvalidTaskIds(snapshotResult.invalidIds)
-            setTaskError(
-              snapshotResult.invalidIds.length > 0
-                ? `Some task documents have invalid data and were skipped: ${snapshotResult.invalidIds.join(', ')}`
-                : '',
-            )
-          },
-          (error) => {
-            if (!active) return
-            setTaskError(`Could not sync tasks: ${getErrorMessage(error)}`)
-          },
-        )
-      } catch (error) {
-        if (active) {
-          setTaskError(`Could not load tasks: ${getErrorMessage(error)}`)
-          setIsLoading(false)
-        }
-      }
-    }
-
-    void loadTasksAndSubscribe()
-
-    return () => {
-      active = false
-      unsubscribe?.()
-    }
-  }, [group.id])
+  // The group arrives from a live subscription, so memberIds is a new array on every snapshot;
+  // depend on its contents to fetch profiles only when membership actually changes.
+  const memberKey = group.memberIds.join(',')
 
   useEffect(() => {
     let active = true
 
-    getUserProfiles(group.memberIds)
+    getUserProfiles(memberKey === '' ? [] : memberKey.split(','))
       .then(({ items }) => {
         if (active) setMembers(items)
       })
@@ -126,83 +77,61 @@ export function GroupTaskBoard({ group }: GroupTaskBoardProps) {
     return () => {
       active = false
     }
-  }, [group.id, group.memberIds])
+  }, [memberKey])
 
+  // Rejections (including ones that arrive after reconnecting) are reported by trackWrite.
   async function handleSaveTask(values: TaskFormValues) {
-    setWriteError('')
     const taskBeingEdited = editingTask
-    if (taskBeingEdited) setPendingAction(taskBeingEdited.id, 'save')
 
-    try {
-      if (!taskBeingEdited) {
-        const input: NewTaskInput = {
-          title: values.title,
-          description: values.description,
-          status: values.status,
-          assigneeId: values.assigneeId,
-          dueDate: values.dueDate,
-        }
-        await createTask(group.id, input)
-        setIsCreating(false)
-        return
+    if (!taskBeingEdited) {
+      const input: NewTaskInput = {
+        title: values.title,
+        description: values.description,
+        status: values.status,
+        assigneeId: values.assigneeId,
+        dueDate: values.dueDate,
       }
-
-      const changes: TaskChanges = {}
-      if (values.title !== taskBeingEdited.title) changes.title = values.title
-      if (values.description !== taskBeingEdited.description) {
-        changes.description = values.description
-      }
-      if (Object.keys(changes).length > 0) {
-        await updateTask(group.id, taskBeingEdited.id, changes)
-      }
-      if (values.status !== taskBeingEdited.status) {
-        await setTaskStatus(group.id, taskBeingEdited.id, values.status)
-      }
-      if (values.assigneeId !== taskBeingEdited.assigneeId) {
-        await assignTask(
-          group.id,
-          taskBeingEdited.id,
-          values.assigneeId || UNASSIGNED,
-        )
-      }
-      if (
-        formatDateForInput(values.dueDate ?? null) !==
-        formatDateForInput(taskBeingEdited.dueDate?.toDate())
-      ) {
-        await setTaskDueDate(group.id, taskBeingEdited.id, values.dueDate ?? null)
-      }
-      setEditingTask(null)
-    } catch (error) {
-      setWriteError(`Could not save task: ${getErrorMessage(error)}`)
-      throw error
-    } finally {
-      if (taskBeingEdited) setPendingAction(taskBeingEdited.id, null)
+      trackWrite(`Creating "${values.title}"`, createTask(group.id, input))
+      setIsCreating(false)
+      return
     }
+
+    // Only fields the user changed are sent, in one field-level update, so concurrent edits
+    // to other fields of the same task are preserved.
+    const changes: TaskChanges = {}
+    if (values.title !== taskBeingEdited.title) changes.title = values.title
+    if (values.description !== taskBeingEdited.description) {
+      changes.description = values.description
+    }
+    if (values.status !== taskBeingEdited.status) changes.status = values.status
+    if (values.assigneeId !== taskBeingEdited.assigneeId) {
+      changes.assigneeId = values.assigneeId || UNASSIGNED
+    }
+    if (
+      formatDateForInput(values.dueDate ?? null) !==
+      formatDateForInput(taskBeingEdited.dueDate?.toDate())
+    ) {
+      changes.dueDate = values.dueDate ?? null
+    }
+    if (Object.keys(changes).length > 0) {
+      trackWrite(
+        `Saving "${values.title}"`,
+        updateTask(group.id, taskBeingEdited.id, changes),
+      )
+    }
+    setEditingTask(null)
   }
 
-  async function handleDeleteTask(task: TaskRecord) {
+  function handleDeleteTask(task: TaskRecord) {
     if (!window.confirm(`Delete "${task.title}"? This cannot be undone.`)) return
-    setWriteError('')
-    setPendingAction(task.id, 'delete')
-    try {
-      await deleteTask(group.id, task.id)
-    } catch (error) {
-      setWriteError(`Could not delete task: ${getErrorMessage(error)}`)
-    } finally {
-      setPendingAction(task.id, null)
-    }
+    trackWrite(`Deleting "${task.title}"`, deleteTask(group.id, task.id))
   }
 
-  async function handleStatusChange(task: TaskRecord, status: TaskStatus) {
-    setWriteError('')
-    setPendingAction(task.id, 'status')
-    try {
-      await setTaskStatus(group.id, task.id, status)
-    } catch (error) {
-      setWriteError(`Could not update task status: ${getErrorMessage(error)}`)
-    } finally {
-      setPendingAction(task.id, null)
-    }
+  function handleStatusChange(task: TaskRecord, status: TaskStatus) {
+    trackWrite(
+      `Moving "${task.title}" to ${TASK_STATUS_LABELS[status]}`,
+      setTaskStatus(group.id, task.id, status),
+    )
   }
 
   if (isLoading) return <LoadingState message="Loading tasks…" />
@@ -225,14 +154,17 @@ export function GroupTaskBoard({ group }: GroupTaskBoardProps) {
         )}
       </div>
 
+      <SyncStatusBanner
+        sync={tasksResult.sync}
+        pendingCount={tasksResult.pendingIds.size}
+      />
+      <OnlineMembers members={members} />
+
       {taskError && (
         <ErrorState
           title="Task data issue"
           message={taskError}
         />
-      )}
-      {writeError && (
-        <ErrorState title="Task write failed" message={writeError} />
       )}
       {memberError && <ErrorState title="Member data issue" message={memberError} />}
       {invalidTaskIds.length > 0 && (
@@ -264,10 +196,8 @@ export function GroupTaskBoard({ group }: GroupTaskBoardProps) {
           setIsCreating(false)
           setEditingTask(task)
         }}
-        onDelete={(task) => void handleDeleteTask(task)}
-        onStatusChange={(task, status) =>
-          void handleStatusChange(task, status)
-        }
+        onDelete={handleDeleteTask}
+        onStatusChange={handleStatusChange}
       />
     </section>
   )

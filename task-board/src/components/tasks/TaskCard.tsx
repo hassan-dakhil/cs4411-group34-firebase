@@ -1,7 +1,9 @@
 import type { TaskRecord, TaskStatus } from '../../types/firestore'
 import { TASK_STATUS_LABELS } from '../../constants/firestore'
+import { PendingBadge } from '../sync/PendingBadge'
 
-export type TaskCardPendingAction = 'save' | 'delete' | 'status'
+/** 'sync' means the task has local changes waiting for the server; the card stays editable. */
+export type TaskCardPendingAction = 'save' | 'delete' | 'status' | 'sync'
 
 interface TaskCardProps {
   task: TaskRecord
@@ -29,7 +31,7 @@ export function TaskCard({
   const statusIndex = TASK_STATUS_ORDER.indexOf(task.status)
   const previousStatus = TASK_STATUS_ORDER[statusIndex - 1]
   const nextStatus = TASK_STATUS_ORDER[statusIndex + 1]
-  const isPending = pendingAction !== null
+  const isPending = pendingAction !== null && pendingAction !== 'sync'
 
   return (
     <article className="task-card">
@@ -39,6 +41,7 @@ export function TaskCard({
           {TASK_STATUS_LABELS[task.status]}
         </span>
       </div>
+      {pendingAction === 'sync' && <PendingBadge />}
       {task.description && <p className="task-description">{task.description}</p>}
       <dl className="task-details">
         <div>

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { LoginForm } from './components/auth/LoginForm'
@@ -6,10 +6,14 @@ import { GroupTaskBoard } from './components/board/GroupTaskBoard'
 import { ProtectedRoute } from './components/auth/ProtectedRoute'
 import { RegisterForm } from './components/auth/RegisterForm'
 import { MembersPanel } from './components/groups/MembersPanel'
+import { ConnectionIndicator } from './components/sync/ConnectionIndicator'
+import { DevNetworkToggle } from './components/sync/DevNetworkToggle'
+import { WriteFailureList } from './components/sync/WriteFailureList'
 import { useAuth } from './contexts/useAuth'
+import { usePresenceTracking } from './hooks/usePresence'
 import { signOutUser } from './services/auth'
-import { createGroup, getMyGroups } from './services/db'
-import type { GroupRecord } from './types/firestore'
+import { useMyGroups } from './hooks/useMyGroups'
+import { createGroup } from './services/db'
 import './App.css'
 
 function getErrorMessage(error: unknown): string {
@@ -19,6 +23,7 @@ function getErrorMessage(error: unknown): string {
 function AppHeader() {
   const { user } = useAuth()
   const [error, setError] = useState('')
+  const presenceError = usePresenceTracking()
 
   async function handleSignOut() {
     setError('')
@@ -40,6 +45,8 @@ function AppHeader() {
         </Link>
 
         <div className="account-summary">
+          <ConnectionIndicator />
+          {import.meta.env.DEV && <DevNetworkToggle />}
           {user ? (
             <>
               <div className="account-identity">
@@ -72,45 +79,33 @@ function AppHeader() {
           <span>{error}</span>
         </div>
       )}
+      {presenceError && (
+        <div className="error-banner header-error" role="alert">
+          <strong>Online status is unavailable.</strong>
+          <span>{presenceError.message}</span>
+        </div>
+      )}
+      <WriteFailureList />
     </>
   )
 }
 
 function Dashboard() {
   const { pathname } = useLocation()
-  const [groups, setGroups] = useState<GroupRecord[]>([])
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [name, setName] = useState('')
-  const [error, setError] = useState('')
-  const [isLoading, setIsLoading] = useState(true)
+  const [actionError, setError] = useState('')
   const [isCreating, setIsCreating] = useState(false)
   const [reloadCount, setReloadCount] = useState(0)
 
-  useEffect(() => {
-    let active = true
-
-    getMyGroups()
-      .then(({ items }) => {
-        if (!active) return
-        setGroups(items)
-        setSelectedId((currentId) =>
-          currentId && items.some((group) => group.id === currentId)
-            ? currentId
-            : null,
-        )
-        setError('')
-      })
-      .catch((caught: unknown) => {
-        if (active) setError(`Could not load groups: ${getErrorMessage(caught)}`)
-      })
-      .finally(() => {
-        if (active) setIsLoading(false)
-      })
-
-    return () => {
-      active = false
-    }
-  }, [reloadCount])
+  // Live, so a group the user is removed from disappears and its board (and task listener)
+  // unmounts, instead of showing stale tasks until the next reload.
+  const myGroups = useMyGroups(reloadCount)
+  const groups = myGroups.data
+  const isLoading = myGroups.status === 'loading'
+  const error =
+    actionError ||
+    (myGroups.error ? `Could not load groups: ${getErrorMessage(myGroups.error)}` : '')
 
   async function handleCreateGroup(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -121,8 +116,6 @@ function Dashboard() {
       const groupId = await createGroup({ name })
       setName('')
       setSelectedId(groupId)
-      setIsLoading(true)
-      setReloadCount((count) => count + 1)
     } catch (caught) {
       setError(`Could not create group: ${getErrorMessage(caught)}`)
     } finally {
@@ -132,11 +125,11 @@ function Dashboard() {
 
   function handleRetryGroups() {
     setError('')
-    setIsLoading(true)
     setReloadCount((count) => count + 1)
   }
 
   const selectedGroup = groups.find((group) => group.id === selectedId)
+  const lostAccess = !isLoading && selectedId !== null && selectedGroup === undefined
 
   return (
     <main className="dashboard" id="dashboard">
@@ -240,8 +233,6 @@ function Dashboard() {
               onLeft={() => {
                 setError('')
                 setSelectedId(null)
-                setIsLoading(true)
-                setReloadCount((count) => count + 1)
               }}
             />
           </section>
@@ -249,7 +240,9 @@ function Dashboard() {
         </>
       ) : (
         <p className="placeholder-note board-placeholder">
-          The task board will appear after a group is selected.
+          {lostAccess
+            ? 'You are no longer a member of the selected group.'
+            : 'The task board will appear after a group is selected.'}
         </p>
       )}
     </main>

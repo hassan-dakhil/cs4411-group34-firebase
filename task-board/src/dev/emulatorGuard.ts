@@ -1,4 +1,5 @@
-import { auth, db } from "../firebase";
+import { ref } from "firebase/database";
+import { auth, db, rtdb } from "../firebase";
 
 /**
  * DEVELOPMENT ONLY. Every seed, check and clear action calls assertEmulatorsReady() first,
@@ -9,6 +10,7 @@ import { auth, db } from "../firebase";
 export const EMULATOR_HOSTS = {
   auth: "127.0.0.1:9099",
   firestore: "127.0.0.1:8080",
+  database: "127.0.0.1:9000",
 } as const;
 
 export interface EmulatorCheck {
@@ -29,6 +31,15 @@ function firestoreSettings(): { host: string | null; usingEmulator: boolean } {
   return { host, usingEmulator };
 }
 
+/** A root reference stringifies to the URL of the server the Realtime Database SDK talks to. */
+function realtimeDbHost(): string | null {
+  try {
+    return new URL(ref(rtdb).toString()).host;
+  } catch {
+    return null;
+  }
+}
+
 /** `no-cors` succeeds for any listening server, so this only proves the port is open. */
 async function isReachable(url: string): Promise<boolean> {
   try {
@@ -43,10 +54,12 @@ export async function verifyEmulatorConnection(): Promise<EmulatorCheck[]> {
   const authConfig = auth.emulatorConfig;
   const authHost = authConfig ? `${authConfig.host}:${authConfig.port ?? ""}` : null;
   const firestore = firestoreSettings();
+  const databaseHost = realtimeDbHost();
   const hostname = window.location.hostname;
-  const [authUp, firestoreUp] = await Promise.all([
+  const [authUp, firestoreUp, databaseUp] = await Promise.all([
     isReachable(`http://${EMULATOR_HOSTS.auth}/`),
     isReachable(`http://${EMULATOR_HOSTS.firestore}/`),
+    isReachable(`http://${EMULATOR_HOSTS.database}/.json`),
   ]);
 
   return [
@@ -76,6 +89,11 @@ export async function verifyEmulatorConnection(): Promise<EmulatorCheck[]> {
       detail: firestore.host ?? "unknown host",
     },
     {
+      label: "Realtime Database SDK connected to the Database emulator",
+      ok: databaseHost === EMULATOR_HOSTS.database,
+      detail: databaseHost ?? "unknown host",
+    },
+    {
       label: "Auth emulator reachable",
       ok: authUp,
       detail: authUp ? `http://${EMULATOR_HOSTS.auth}` : "no response",
@@ -84,6 +102,11 @@ export async function verifyEmulatorConnection(): Promise<EmulatorCheck[]> {
       label: "Firestore emulator reachable",
       ok: firestoreUp,
       detail: firestoreUp ? `http://${EMULATOR_HOSTS.firestore}` : "no response",
+    },
+    {
+      label: "Database emulator reachable",
+      ok: databaseUp,
+      detail: databaseUp ? `http://${EMULATOR_HOSTS.database}` : "no response",
     },
   ];
 }
