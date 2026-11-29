@@ -31,8 +31,9 @@
 
 body {
   margin: 0;
-  min-width: 320px;
+  min-width: 0;
   min-height: 100vh;
+  overflow-wrap: anywhere;
 }
 
 button,
@@ -43,13 +44,28 @@ select {
 
 button:focus-visible,
 a:focus-visible,
-select:focus-visible {
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
   outline: 3px solid rgb(83 104 216 / 35%);
   outline-offset: 2px;
 }
 
 h1,
 h2,
+h3,
 p {
   margin-top: 0;
+}
+
+h1,
+h2,
+h3 {
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+}
+
+a {
+  color: var(--accent-strong);
+  text-underline-offset: 0.2em;
 }

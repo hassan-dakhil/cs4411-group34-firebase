@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
-import { Link, Navigate, NavLink, Route, Routes } from 'react-router-dom'
+import { Link, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { LoginForm } from './components/auth/LoginForm'
 import { GroupTaskBoard } from './components/board/GroupTaskBoard'
 import { ProtectedRoute } from './components/auth/ProtectedRoute'
@@ -38,17 +38,6 @@ function AppHeader() {
           </span>
           <span>Task Board</span>
         </Link>
-
-        <nav className="primary-navigation" aria-label="Primary navigation">
-          <NavLink to="/" end>
-            Dashboard
-          </NavLink>
-          {user && (
-            <a href="/#groups">
-              Groups
-            </a>
-          )}
-        </nav>
 
         <div className="account-summary">
           {user ? (
@@ -88,6 +77,7 @@ function AppHeader() {
 }
 
 function Dashboard() {
+  const { pathname } = useLocation()
   const [groups, setGroups] = useState<GroupRecord[]>([])
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [name, setName] = useState('')
@@ -153,7 +143,7 @@ function Dashboard() {
       <div className="page-heading">
         <div>
           <p className="eyebrow">Workspace</p>
-          <h1>Dashboard</h1>
+          <h1>{pathname === '/groups' ? 'Groups' : 'Dashboard'}</h1>
           <p className="page-description">
             Select a group to view its members and tasks.
           </p>
@@ -292,7 +282,10 @@ export default function App() {
           }
         />
         <Route element={<ProtectedRoute />}>
-          <Route path="/" element={<Dashboard />} />
+          <Route element={<Dashboard />}>
+            <Route index element={null} />
+            <Route path="/groups" element={null} />
+          </Route>
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
