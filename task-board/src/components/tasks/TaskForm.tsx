@@ -103,7 +103,7 @@ export function TaskForm({ task, members, onSave, onCancel }: TaskFormProps) {
       <div className="task-form-heading">
         <h3>{task ? 'Edit task' : 'Create task'}</h3>
         <button
-          className="button button-tertiary"
+          className="button button-secondary"
           type="button"
           onClick={onCancel}
           disabled={isSaving}

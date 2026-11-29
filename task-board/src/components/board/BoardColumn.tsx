@@ -33,7 +33,10 @@ export function BoardColumn({
         </span>
       </header>
       {tasks.length === 0 ? (
-        <EmptyState title="No tasks" message="Tasks in this status will show here." />
+        <EmptyState
+          title={`${label} is empty`}
+          message={`Tasks marked “${label}” will appear here.`}
+        />
       ) : (
         <div className="task-card-list">
           {tasks.map((task) => {
