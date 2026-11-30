@@ -7,7 +7,15 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "eslint .",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "emulators": "firebase emulators:start --only auth,firestore,database",
+    "test": "firebase emulators:exec --only auth,firestore,database \"vitest run\"",
+    "test:security": "firebase emulators:exec --only firestore,database \"vitest run tests/security\"",
+    "test:integration": "firebase emulators:exec --only auth,firestore,database \"vitest run tests/integration\"",
+    "bench:emulator": "firebase emulators:exec --only auth,firestore \"node benchmarks/scripts/run-all.ts --target emulator\"",
+    "bench:live": "node benchmarks/scripts/run-all.ts --target live",
+    "bench:report": "node benchmarks/scripts/report.ts",
+    "bench:typecheck": "tsc -p benchmarks/tsconfig.json"
   },
   "dependencies": {
     "firebase": "^13.4.0",
@@ -17,6 +25,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@firebase/rules-unit-testing": "^6.0.0",
     "@types/node": "^24.19.2",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
@@ -27,6 +36,7 @@
     "globals": "^17.13.0",
     "typescript": "~6.0.3",
     "typescript-eslint": "^8.72.1",
-    "vite": "^8.3.6"
+    "vite": "^8.3.6",
+    "vitest": "^5.1.2"
   }
 }
