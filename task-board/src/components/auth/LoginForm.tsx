@@ -75,12 +75,12 @@ export function LoginForm() {
             <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required />
           </label>
         </div>
-        <button type="submit" disabled={busy}>Sign in</button>
+        <button className="button button-primary" type="submit" disabled={busy}>Sign in</button>
       </form>
-      <button type="button" onClick={() => void run(signInWithGoogle)} disabled={busy}>
+      <button className="button button-secondary" type="button" onClick={() => void run(signInWithGoogle)} disabled={busy}>
         Sign in with Google
       </button>
-      <button type="button" onClick={() => void handleReset()} disabled={busy}>
+      <button className="button button-tertiary" type="button" onClick={() => void handleReset()} disabled={busy}>
         Forgot password
       </button>
       {error && <p role="alert">{error}</p>}

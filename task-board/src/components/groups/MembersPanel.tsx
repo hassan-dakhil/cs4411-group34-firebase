@@ -98,7 +98,7 @@ export function MembersPanel({ groupId, onLeft }: MembersPanelProps) {
               {label}
               {memberId === group.ownerId && " (owner)"}
               {isOwner && memberId !== group.ownerId && (
-                <button type="button" disabled={busy} onClick={() => void run(() => removeGroupMember(groupId, memberId))}>
+                <button className="button button-danger" type="button" disabled={busy} onClick={() => void run(() => removeGroupMember(groupId, memberId))}>
                   Remove
                 </button>
               )}
@@ -112,10 +112,10 @@ export function MembersPanel({ groupId, onLeft }: MembersPanelProps) {
             Add member by email{" "}
             <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
           </label>
-          <button type="submit" disabled={busy}>Add</button>
+          <button className="button button-primary" type="submit" disabled={busy}>Add</button>
         </form>
       ) : (
-        <button type="button" disabled={busy} onClick={() => void handleLeave()}>
+        <button className="button button-secondary" type="button" disabled={busy} onClick={() => void handleLeave()}>
           Leave group
         </button>
       )}

@@ -3,13 +3,17 @@
     "status": {
       ".read": "auth != null",
       "$uid": {
-        ".write": "auth != null && auth.uid === $uid",
-        ".validate": "newData.hasChildren(['state', 'lastChanged'])",
-        "state": {
-          ".validate": "newData.isString() && (newData.val() === 'online' || newData.val() === 'offline')"
-        },
-        "lastChanged": {
-          ".validate": "newData.val() === now"
+        "connections": {
+          "$connectionId": {
+            ".write": "auth != null && auth.uid === $uid",
+            ".validate": "newData.hasChildren(['connectedAt'])",
+            "connectedAt": {
+              ".validate": "newData.val() === now"
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
         },
         "$other": {
           ".validate": false

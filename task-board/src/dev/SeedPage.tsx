@@ -4,6 +4,7 @@ import type { EmulatorCheck } from "./emulatorGuard";
 import { clearEmulatorData } from "./emulatorAccounts";
 import { seedEmulator } from "./seedRunner";
 import { runDatabaseChecks } from "./databaseChecks";
+import { runSyncChecks } from "./syncChecks";
 
 /** DEVELOPMENT ONLY. Served at /seed.html by the Vite dev server; not part of the production build. */
 export default function SeedPage() {
@@ -48,12 +49,15 @@ export default function SeedPage() {
       return `Seeded ${summary.users} users, ${summary.groups} groups, ${summary.tasks} tasks.`;
     });
 
-  const check = () =>
-    run("Database checks", async () => {
-      const results = await runDatabaseChecks(appendLog);
-      const count = (status: string) => results.filter((result) => result.status === status).length;
-      return `${count("pass")} passed, ${count("fail")} failed, ${count("skip")} skipped.`;
-    });
+  const summarize = (results: { status: string }[]) => {
+    const count = (status: string) => results.filter((result) => result.status === status).length;
+    return `${count("pass")} passed, ${count("fail")} failed, ${count("skip")} skipped.`;
+  };
+
+  const check = () => run("Database checks", async () => summarize(await runDatabaseChecks(appendLog)));
+
+  const syncCheck = () =>
+    run("Sync and presence checks", async () => summarize(await runSyncChecks(appendLog)));
 
   const clear = () => {
     if (!window.confirm("Delete all Firestore documents and Auth accounts in the emulators?")) return;
@@ -91,6 +95,9 @@ export default function SeedPage() {
         </button>
         <button type="button" onClick={() => void check()} disabled={!ready || busy}>
           Run database checks
+        </button>
+        <button type="button" onClick={() => void syncCheck()} disabled={!ready || busy}>
+          Run sync and presence checks
         </button>
         <button type="button" onClick={clear} disabled={!ready || busy}>
           Clear emulator data

@@ -20,8 +20,10 @@ export {
   createGroup,
   getGroup,
   getMyGroups,
+  MAX_TASKS_UNASSIGNED_ON_REMOVAL,
   removeGroupMember,
   renameGroup,
+  unassignTasksAndRemoveMember,
 } from "./groupService";
 
 export {

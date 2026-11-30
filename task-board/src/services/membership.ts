@@ -1,4 +1,4 @@
-import { arrayRemove, collection, doc, getDocs, limit, query, updateDoc, where } from "firebase/firestore";
+import { collection, getDocs, limit, query, where } from "firebase/firestore";
 import { auth, db } from "../firebase";
 import { COLLECTIONS } from "../constants/firestore";
 import type { UserProfileRecord } from "../types/firestore";
@@ -7,6 +7,7 @@ import {
   addGroupMember,
   getGroup,
   parseUserQuerySnapshot,
+  unassignTasksAndRemoveMember,
 } from "./db";
 
 function currentUid(): string {
@@ -41,5 +42,5 @@ export async function leaveGroup(groupId: string): Promise<void> {
   if (group.ownerId === uid) {
     throw new DatabaseError("invalid-argument", "The owner cannot leave their own group.");
   }
-  await updateDoc(doc(db, COLLECTIONS.groups, groupId), { memberIds: arrayRemove(uid) });
+  await unassignTasksAndRemoveMember(groupId, uid, false);
 }
