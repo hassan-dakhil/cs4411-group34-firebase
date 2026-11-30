@@ -21,7 +21,7 @@ interface TaskFiltersProps {
 
 const ALL_ASSIGNEES = '__all_assignees__'
 
-export const DEFAULT_TASK_FILTERS: TaskFiltersValue = {
+const DEFAULT_TASK_FILTERS: TaskFiltersValue = {
   status: 'all',
   assigneeId: null,
   dueFrom: '',
