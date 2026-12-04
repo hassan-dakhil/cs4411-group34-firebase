@@ -11,7 +11,7 @@ export function ConnectionIndicator() {
   const { pending } = useWriteTracker();
 
   let label: string;
-  let tone: "is-online" | "is-offline" | "is-warning";
+  let tone: "is-online" | "is-offline";
   if (simulatedOffline) {
     label = "Offline (simulated)";
     tone = "is-offline";
@@ -20,10 +20,10 @@ export function ConnectionIndicator() {
     tone = "is-offline";
   } else if (realtimeDbConnected === null) {
     label = "Connecting…";
-    tone = "is-warning";
+    tone = "is-offline";
   } else if (!realtimeDbConnected) {
     label = "Reconnecting…";
-    tone = "is-warning";
+    tone = "is-offline";
   } else {
     label = "Online";
     tone = "is-online";

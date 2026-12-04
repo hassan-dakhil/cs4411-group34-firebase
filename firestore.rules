@@ -9,6 +9,7 @@ service cloud.firestore {
     }
     function isMember(groupId) { return signedIn() && uid() in groupData(groupId).memberIds; }
     function isGroupOwner(groupId) { return signedIn() && groupData(groupId).ownerId == uid(); }
+    function groupIsActive(groupId) { return groupData(groupId).get('deleting', false) == false; }
 
     match /users/{userId} {
       function validProfile() {
@@ -51,9 +52,10 @@ service cloud.firestore {
         && request.resource.data.ownerId == uid()
         && request.resource.data.createdAt == request.time;
       allow update: if signedIn() && validGroup()
+        && groupIsActive(groupId)
         && unchanged('ownerId') && unchanged('createdAt')
         && (resource.data.ownerId == uid() || onlyRemovesSelf());
-      allow delete: if signedIn() && resource.data.ownerId == uid();
+      allow delete: if false;
 
       match /tasks/{taskId} {
         function validTask() {
@@ -76,13 +78,18 @@ service cloud.firestore {
         }
 
         allow read: if isMember(groupId);
-        allow create: if isMember(groupId) && validTask() && assigneeIsMember()
+
+        allow create: if isMember(groupId) && groupIsActive(groupId)
+          && validTask() && assigneeIsMember()
           && request.resource.data.createdBy == uid()
           && request.resource.data.createdAt == request.time;
-        allow update: if isMember(groupId) && validTask()
+
+        allow update: if isMember(groupId) && groupIsActive(groupId)
+          && validTask()
           && unchanged('createdBy') && unchanged('createdAt')
           && (unchanged('assigneeId') || assigneeIsMember());
-        allow delete: if isMember(groupId)
+
+        allow delete: if isMember(groupId) && groupIsActive(groupId)
           && (resource.data.createdBy == uid() || isGroupOwner(groupId));
       }
     }

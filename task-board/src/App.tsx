@@ -6,10 +6,12 @@ import { GroupTaskBoard } from './components/board/GroupTaskBoard'
 import { ProtectedRoute } from './components/auth/ProtectedRoute'
 import { RegisterForm } from './components/auth/RegisterForm'
 import { MembersPanel } from './components/groups/MembersPanel'
+import { DeleteBoardButton } from './components/groups/DeleteBoardButton'
 import { ConnectionIndicator } from './components/sync/ConnectionIndicator'
 import { DevNetworkToggle } from './components/sync/DevNetworkToggle'
 import { WriteFailureList } from './components/sync/WriteFailureList'
 import { useAuth } from './contexts/useAuth'
+import { useConnectionStatus } from './hooks/useConnectionStatus'
 import { usePresenceTracking } from './hooks/usePresence'
 import { signOutUser } from './services/auth'
 import { useMyGroups } from './hooks/useMyGroups'
@@ -24,6 +26,8 @@ function AppHeader() {
   const { user } = useAuth()
   const [error, setError] = useState('')
   const presenceError = usePresenceTracking()
+  const { browserOnline, realtimeDbConnected, simulatedOffline } = useConnectionStatus()
+  const isOnline = browserOnline && realtimeDbConnected === true && !simulatedOffline
 
   async function handleSignOut() {
     setError('')
@@ -54,7 +58,10 @@ function AppHeader() {
                   {user.displayName || user.email || 'Signed-in user'}
                 </span>
                 <span className="signed-in-status">
-                  <span className="status-dot" aria-hidden="true" />
+                  <span
+                    className={`presence-dot ${isOnline ? 'is-online' : 'is-offline'}`}
+                    aria-hidden="true"
+                  />
                   Signed in
                 </span>
               </div>
@@ -191,6 +198,16 @@ function Dashboard() {
             </>
           )}
         </select>
+
+        {selectedGroup && (
+          <DeleteBoardButton
+            key={selectedGroup.id}
+            group={selectedGroup}
+            onDeleted={() => {
+              setSelectedId((current) => current === selectedGroup.id ? null : current)
+            }}
+          />
+        )}
 
         {!isLoading && groups.length === 0 && !error && (
           <p className="placeholder-note">

@@ -8,7 +8,7 @@
     "build": "tsc -b && vite build",
     "lint": "eslint .",
     "preview": "vite preview",
-    "emulators": "firebase emulators:start --only auth,firestore,database",
+    "emulators": "firebase emulators:start --only auth,firestore,database,functions",
     "test": "firebase emulators:exec --only auth,firestore,database \"vitest run\"",
     "test:security": "firebase emulators:exec --only firestore,database \"vitest run tests/security\"",
     "test:integration": "firebase emulators:exec --only auth,firestore,database \"vitest run tests/integration\"",
